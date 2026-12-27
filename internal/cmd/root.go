@@ -3,6 +3,7 @@ package cmd
 import (
 	"context"
 	"fmt"
+	"path/filepath"
 
 	"github.com/nicjohnson145/hlp"
 	"github.com/nicjohnson145/tagbot/internal/bot"
@@ -22,9 +23,25 @@ func Root() *cobra.Command {
 			// Base logging setup
 			logger := config.NewLoggerFromEnv()
 
+			// Construct our git repo
+			repo, err := bot.NewGitRepo(bot.GitRepoConfig{
+				Path:              ".", // TODO: config option
+				Remote:            viper.GetString(config.RemoteName),
+				AuthMethod:        viper.GetString(config.AuthMethod),
+				AuthToken:         viper.GetString(config.AuthToken),
+				AuthKeyPath:       viper.GetString(config.AuthKeyPath),
+				AuthTokenUsername: viper.GetString(config.AuthTokenUsername),
+			})
+			if err != nil {
+				logger.Err(err).Msg("error creating git repo handle")
+				return err
+			}
+
 			// Construct our monorepo config, faking one if we're not in a monorepo
 			var monorepoConf *config.MonoRepoConfig
 			if viper.GetBool(config.MonoRepo) {
+				// Keep explicit paths relative to the caller's working directory.
+				viper.SetDefault(config.MonoRepoConfigPath, filepath.Join(repo.Root, config.DefaultMonoRepoConfigPath))
 				c, err := config.ParseMonoRepoConfig(viper.GetString(config.MonoRepoConfigPath))
 				if err != nil {
 					logger.Err(err).Msg("error parsing monorepo config")
@@ -45,20 +62,6 @@ func Root() *cobra.Command {
 						},
 					},
 				}
-			}
-
-			// Construct our git repo
-			repo, err := bot.NewGitRepo(bot.GitRepoConfig{
-				Path:              ".", // TODO: config option
-				Remote:            viper.GetString(config.RemoteName),
-				AuthMethod:        viper.GetString(config.AuthMethod),
-				AuthToken:         viper.GetString(config.AuthToken),
-				AuthKeyPath:       viper.GetString(config.AuthKeyPath),
-				AuthTokenUsername: viper.GetString(config.AuthTokenUsername),
-			})
-			if err != nil {
-				logger.Err(err).Msg("error creating git repo handle")
-				return err
 			}
 
 			tagbot := bot.NewTagbot(bot.TagbotConfig{
