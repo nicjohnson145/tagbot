@@ -8,6 +8,8 @@ and place it in your `$PATH`. If you've cloned the repo via ssh, then just run `
 the repo you wish to create tags for. If you've cloned the repo via https then you'll need to export
 `AUTH_TOKEN` as an access token with the ability to create tags.
 
+You can run `tagbot` from any subdirectory. It searches upwards for the nearest Git repository.
+
 # Using as a Github Action
 
 TagBot can be ran locally, or through Github Actions. Below is an example setup to only create tags
@@ -92,7 +94,10 @@ Tagbot supports a number of options, which can be set in various methods detaile
 
 Tagbot supports multiple "projects" within a single git repository. Each one can be tagged independently. This behavior
 is controlled via 2 pieces of configuration: the monorepo flag, and the monorepo configuration file (default location of
-`.tagbot.yaml` at repo root). Components are defined manually, with the changeset globs functioning to gate which
+`.tagbot.yaml` at repo root). Relative paths supplied via `--monorepo-config-path` or `MONOREPO_CONFIG_PATH`
+are resolved from the directory where you run tagbot.
+
+Components are defined manually, with the changeset globs functioning to gate which
 changed files should correspond to which components. Configuration supplied via the environment or command line flags
 for certain settings set the "default" for all components, namely: `--maintain-latest`, `--latest-name`, `--no-v`, &
 `--always-patch`. If these settings are set, and a component does not override them, the value passed there will be

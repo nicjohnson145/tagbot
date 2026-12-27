@@ -33,14 +33,24 @@ type GitRepoConfig struct {
 }
 
 func NewGitRepo(conf GitRepoConfig) (*GitRepo, error) {
-	repo, err := gogit.PlainOpen(conf.Path)
+	// Try the path itself first so a bare repository takes precedence over any parent.
+	opts := &gogit.PlainOpenOptions{EnableDotGitCommonDir: true}
+	repo, err := gogit.PlainOpenWithOptions(conf.Path, opts)
+	if errors.Is(err, gogit.ErrRepositoryNotExists) {
+		opts.DetectDotGit = true
+		repo, err = gogit.PlainOpenWithOptions(conf.Path, opts)
+	}
 	if err != nil {
 		return nil, fmt.Errorf("error opening git repo: %w", err)
 	}
 
 	gr := &GitRepo{
+		Root:   conf.Path,
 		remote: conf.Remote,
 		repo:   repo,
+	}
+	if wt, err := repo.Worktree(); err == nil {
+		gr.Root = wt.Filesystem.Root()
 	}
 
 	if err := gr.initializeAuth(conf); err != nil {
@@ -53,6 +63,8 @@ func NewGitRepo(conf GitRepoConfig) (*GitRepo, error) {
 var _ IRepo = (*GitRepo)(nil)
 
 type GitRepo struct {
+	Root string
+
 	remote string
 
 	repo *gogit.Repository
